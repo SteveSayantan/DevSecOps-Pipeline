@@ -12,9 +12,9 @@ COPY . .
 RUN npm run build
 
 # Stage 2
-# "nginx-unprivileged" image uses port 8080 as default and the resultant container runs as non-root user
+# This nginx image which is a docker hardened image, uses port 8080 as default and the process runs as non-root user
 
-FROM nginx/nginx-unprivileged:alpine 
+FROM dhi.io/nginx:1.30-alpine3.24
 
 COPY --from=builder /app/dist /usr/share/nginx/html/
 

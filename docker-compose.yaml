@@ -34,7 +34,7 @@ services:
     volumes:
       - mongo-data:/data/db
       - mongo-config:/data/configdb
-      - ./backend/init-db.js:/docker-entrypoint-initdb.d/init-db.js
+      - ./backend/init-db.js:/docker-entrypoint-initdb.d/init-db.js:ro
     healthcheck:
       test:
         - "CMD-SHELL"
