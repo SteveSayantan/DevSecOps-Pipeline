@@ -110,6 +110,51 @@ jobs:
       - name: Build
         run: npm run build --prefix=backend/
 
+      - name: Extract metadata (tags, labels) for Docker
+        id: meta
+        # This action determines which tags and labels should be assigned to the Docker image
+        uses: docker/metadata-action@v6
+        with:
+          # This is the base name of the image to be built and pushed
+          images: |
+            ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/${{ vars.ECR_BACKEND_REPO }}
+          # This is the tag to be assigned to the image. The `prefix` is set to an empty string, so the tag will be just the short SHA without any prefix (e.g., `abcd1234` instead of `sha-abcd1234`).
+          tags: |
+            type=sha,prefix=
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./backend
+          # Disable provenance and SBOM attestations which combinedly create metadata manifests
+          # When enabled, Docker wraps the actual image and metadata manifests into an OCI Image Index,
+          # causing ECR to display separate rows for each of the three components. 
+          #The tag sits on the parent Image Index, the actual runnable container image and the attestation files underneath it appear as untagged rows in the UI.
+          sbom: false
+          provenance: false
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-to: type=gha,mode=max
+          cache-from: type=gha
+        env:
+          # To prevent the action from uploading the build record as Github artifact
+          DOCKER_BUILD_RECORD_UPLOAD: false
+
+      - name: Login to DockerHub
+        # Once the job is over, this action will log out from the registry automatically as the `logout` input is set to `true` by default.
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_SCOUT_RO_PAT }}
+
+      - name: Scan Docker Image for Vulnerabilities
+        uses: docker/scout-action@v1
+        with:
+          command: cves
+          exit-code: true
+          only-severities: critical
+          only-fixed: true
+
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v6.3.0
         with:
@@ -123,19 +168,7 @@ jobs:
           # This is the URL of the Amazon ECR registry (e.g., `992234941893.dkr.ecr.us-east-1.amazonaws.com`), not the name of the repository
           registry: ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com
 
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
-        # This action determines which tags and labels should be assigned to the Docker image
-        uses: docker/metadata-action@v6
-        with:
-          # This is the base name of the image to be built and pushed
-          images: |
-            ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/${{ vars.ECR_BACKEND_REPO }}
-          # This is the tag to be assigned to the image. The `prefix` is set to an empty string, so the tag will be just the short SHA without any prefix (e.g., `abcd1234` instead of `sha-abcd1234`).
-          tags: |
-            type=sha,prefix=
-
-      - name: Build and push Docker image
+      - name: Push Docker image to ECR
         uses: docker/build-push-action@v7
         with:
           context: ./backend
@@ -150,3 +183,4 @@ jobs:
         env:
           # To prevent the action from uploading the build record as Github artifact
           DOCKER_BUILD_RECORD_UPLOAD: false
+          DOCKER_BUILD_SUMMARY: false
