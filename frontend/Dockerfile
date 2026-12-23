@@ -1,5 +1,9 @@
 FROM node:22-alpine AS builder
 
+ARG VITE_API_PATH=""
+
+ENV VITE_API_PATH=$VITE_API_PATH
+
 WORKDIR /app/
 
 COPY package.json package-lock.json ./
@@ -17,5 +21,7 @@ RUN npm run build
 FROM dhi.io/nginx:1.30-alpine3.24
 
 COPY --from=builder /app/dist /usr/share/nginx/html/
+
+COPY nginx/default.conf /etc/nginx/conf.d/
 
 EXPOSE 8080

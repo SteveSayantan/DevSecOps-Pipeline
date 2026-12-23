@@ -18,8 +18,6 @@ module "eks" {
 
   # creation of cluster IAM role is automatically handled by this module, as `create_iam_role` is set to true, by default. This role allows the control plane to manage AWS resources on our behalf.
 
-  # creation of node IAM role is also handled by this module, as `create_node_iam_role` is set to true by default. This role is crucial as the worker nodes (EC2 instances) must have secure, authorized permission to make AWS API calls on our behalf to communicate with the EKS control plane and manage underlying AWS resources.
-
   # The default value of `authentication_mode` is `"API_AND_CONFIG_MAP"`, hence, EKS will automatically create an access entry for the IAM role(s) used by managed node group(s). This cluster identity directly links an AWS IAM principal (user or role) to an EKS cluster. It dictates which AWS identities are allowed to authenticate and interact with our Kubernetes cluster.
 
   vpc_id     = module.vpc.vpc_id
@@ -33,7 +31,7 @@ module "eks" {
   create_cloudwatch_log_group = false
   enabled_log_types = []
 
-  eks_managed_node_groups = {
+  eks_managed_node_groups = {   # this block works as an input to the `eks_managed_node_groups` submodule 
     mng_primary = {
       # Starting on 1.30, AL2023 is the default AMI type for EKS managed node groups
       instance_types = ["t3.medium"]
@@ -42,10 +40,11 @@ module "eks" {
       min_size     = 2
       max_size     = 3
       desired_size = 2
+      # Since, we are creating a managed node group, creation of node IAM role is automatically handled by the `eks_managed_node_groups` submodule, as its `create_node_iam_role` argument is set to true by default. This role is crucial as the worker nodes (EC2 instances) must have secure, authorized permission to make AWS API calls on our behalf to communicate with the EKS control plane and manage underlying AWS resources.
     }
   }
 
-   addons = {
+  addons = {
     coredns                = {}
     eks-pod-identity-agent = {
       before_compute = true

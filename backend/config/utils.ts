@@ -4,9 +4,13 @@ dotenv.config();
 
 type TokenExpiry = '15m' | '30m' | '1h' | '2h' | '1d' | '7d' | '30d';
 
+let mongo_connection_string = `mongodb://${process.env.APP_MONGO_USER}:${process.env.APP_MONGO_PASS}@${process.env.MONGO_HOST}:27017/${process.env.APP_MONGO_DB}?authSource=${process.env.APP_MONGO_DB}`;
+const MONGODB_URI = process.env.MONGO_URI ?? mongo_connection_string;
+
+let redis_connection_string = `redis://${process.env.REDIS_HOST??"localhost"}:6379`;
+const REDIS_URL = process.env.REDIS_URL ?? redis_connection_string;
+
 const PORT = process.env.PORT;
-const MONGODB_URI = `mongodb://${process.env.APP_MONGO_USER??'demo'}:${process.env.APP_MONGO_PASS??'password'}@${process.env.MONGO_HOST??'localhost'}:27017/${process.env.APP_MONGO_DB??"test"}?authSource=${process.env.APP_MONGO_DB??"test"}`;
-const REDIS_URL = `redis://${process.env.REDIS_HOST??"localhost"}:6379`;
 const ACCESS_COOKIE_MAXAGE = process.env.ACCESS_COOKIE_MAXAGE;
 const REFRESH_COOKIE_MAXAGE = process.env.REFRESH_COOKIE_MAXAGE;
 

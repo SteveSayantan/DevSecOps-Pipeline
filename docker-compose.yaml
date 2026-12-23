@@ -1,10 +1,11 @@
 services:
   frontend: 
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_API_PATH: ""
     ports:
       - "80:8080"
-    env_file:
-      - ./frontend/.env
     depends_on:
       - backend
   redis:
@@ -19,10 +20,10 @@ services:
       - redis-data:/data
   backend:
     build: ./backend
-    ports: 
-      - "8000:8080"
     env_file:
       - ./backend/.env
+    environment:
+      - PORT=3000
     depends_on:
       db:
         condition: service_healthy
@@ -36,18 +37,8 @@ services:
       - mongo-config:/data/configdb
       - ./backend/init-db.js:/docker-entrypoint-initdb.d/init-db.js:ro
     healthcheck:
-      test:
-        - "CMD-SHELL"
-        - "mongosh"
-        - "--username"
-        - "$$APP_MONGO_USER"  # $$ allows us to refer to environment variables that we don't want processed by Compose.
-        - "--password"
-        - "$$APP_MONGO_PASS"
-        - "--authenticationDatabase"
-        - "$$MONGO_INITDB_DATABASE"
-        - "--eval"
-        - "db.runCommand('ping').ok"
-        - "--quiet"
+        # $$ allows us to refer to environment variables that we don't want processed by Compose.
+      test: [CMD-SHELL, 'mongosh --username "$$APP_MONGO_USER" --password "$$APP_MONGO_PASS" --authenticationDatabase "$$APP_MONGO_DB" --eval "db.runCommand({ping: 1}).ok" --quiet']
       interval: 30s
       timeout: 10s
       retries: 5
