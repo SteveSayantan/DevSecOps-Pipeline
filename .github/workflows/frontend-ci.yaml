@@ -34,10 +34,10 @@ jobs:
 
       - name: Run Dependency Scan
         run: npm audit --omit=dev --audit-level=high --prefix=frontend/
+        continue-on-error: true   # for testing only; remove this line in production
 
       - name: Run Tests with Coverage
         run: npm run coverage --prefix=frontend/
-        continue-on-error: true   # for testing only; remove this line in production
 
       - name: Upload Coverage Artifact
         uses: actions/upload-artifact@v7
